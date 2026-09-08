@@ -1,23 +1,11 @@
-//
-//  AlertWindow.swift
-//  timer_reminder
-//
-//  Created by dev on 8/25/26.
-//
-
-
 import SwiftUI
 import AppKit
 import Combine
 
-
-
-// 1. The SwiftUI View (The design of the pop-up)
-struct AlertView: View {
-    let timerName: String
-    let closeAction: () -> Void
+struct AlertPopUpView: View {
+    @ObservedObject var manager: AlertWindowManager
     
-    // Grab values directly from Settings!
+    // Retained your custom settings from the original AlertView
     @AppStorage("primaryColorHex") private var primaryColorHex = "#FF0000"
     @AppStorage("secondaryColorHex") private var secondaryColorHex = "#FFFF00"
     @AppStorage("flashFrequency") private var flashFrequency = 500
@@ -29,25 +17,54 @@ struct AlertView: View {
     let tickTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
     
     var body: some View {
-        VStack(spacing: 20) {
-            Text(timerName)
-                .font(.largeTitle)
-                .bold()
-            
-            Button(countdown > 0 ? "Wait... \(countdown) seconds" : "Okay") {
-                closeAction()
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 8) {
+                Text("⏰")
+                    .font(.title)
+                Text(manager.missedTimers.count > 1 ? "You missed the following reminders:" : "Reminder Alert")
+                    .font(.headline)
+                    .fontWeight(.bold)
             }
-            .disabled(countdown > 0)
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            
+            // The new dynamic bullet list
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(manager.missedTimers.enumerated()), id: \.offset) { _, timerName in
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("•")
+                                .font(.body)
+                                .fontWeight(.bold)
+                                .foregroundColor(.primary)
+                            Text(timerName)
+                                .font(.body)
+                                .lineLimit(2)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+            }
+            .frame(maxHeight: 140)
+            
+            HStack {
+                Spacer()
+                // Re-integrated your custom delay logic
+                Button(countdown > 0 ? "Wait... \(countdown) seconds" : "OK") {
+                    manager.dismissAlert()
+                }
+                .disabled(countdown > 0)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                Spacer()
+            }
         }
-        .frame(width: 400, height: 250)
+        .padding(20)
+        .frame(width: 380, height: 260)
+        // Re-integrated your flashing background
         .background(isFlashing ? Color(hex: primaryColorHex) : Color(hex: secondaryColorHex))
         .onAppear {
-            // Set the countdown dynamically based on Settings
             countdown = buttonDelay
-            
-            // Set the flash speed dynamically
             let duration = Double(flashFrequency) / 1000.0
             withAnimation(Animation.easeInOut(duration: duration).repeatForever()) {
                 isFlashing.toggle()
@@ -57,39 +74,6 @@ struct AlertView: View {
             if countdown > 0 {
                 countdown -= 1
             }
-        }
-    }
-}
-
-// 2. The AppKit Manager (Forces the window above everything else)
-class AlertWindowManager {
-    static let shared = AlertWindowManager()
-    
-    func showPopup(for timer: TimerItem) {
-        DispatchQueue.main.async {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 400, height: 250),
-                styleMask: [.titled, .fullSizeContentView],
-                backing: .buffered, 
-                defer: false
-            )
-            
-            // .screenSaver forces it above almost all other windows, even full-screen apps
-            window.level = .screenSaver 
-            window.center()
-            window.title = "REMINDER!"
-            window.isReleasedWhenClosed = false
-            
-            let hostingView = NSHostingView(
-                rootView: AlertView(timerName: timer.name, closeAction: {
-                    window.close()
-                })
-            )
-            window.contentView = hostingView
-            window.makeKeyAndOrderFront(nil)
-            
-            // Steal focus so the user doesn't miss it
-            NSApp.activate(ignoringOtherApps: true)
         }
     }
 }

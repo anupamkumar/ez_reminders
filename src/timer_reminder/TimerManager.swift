@@ -53,7 +53,7 @@ class TimerManager: ObservableObject {
     }
     
     func triggerAlert(for timer: TimerItem) {
-        AlertWindowManager.shared.showPopup(for: timer)
+        AlertWindowManager.shared.showTimerAlert(timerName: timer.name)
     }
     
     // NEW: Helper to make times human-readable
