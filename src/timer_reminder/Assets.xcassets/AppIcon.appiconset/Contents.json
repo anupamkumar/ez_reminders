@@ -1,61 +1,61 @@
 {
   "images" : [
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 3.jpeg",
+      "filename" : "icon_16x16.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "16x16"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf.jpeg",
+      "filename" : "icon_16x16@2x.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "16x16"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 4.jpeg",
+      "filename" : "icon_32x32.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "32x32"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 5.jpeg",
+      "filename" : "icon_32x32@2x.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "32x32"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 6.jpeg",
+      "filename" : "icon_128x128.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "128x128"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 7.jpeg",
+      "filename" : "icon_128x128@2x.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "128x128"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 8.jpeg",
+      "filename" : "icon_256x256.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "256x256"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 9.jpeg",
+      "filename" : "icon_256x256@2x.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "256x256"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 2.jpeg",
+      "filename" : "icon_512x512.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "512x512"
     },
     {
-      "filename" : "Gemini_Generated_Image_88xfx688xfx688xf 1.jpeg",
+      "filename" : "icon_512x512@2x.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"

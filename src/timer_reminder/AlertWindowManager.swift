@@ -10,17 +10,37 @@ import SwiftUI
 import AppKit
 import Combine
 
+struct MissedTimerEntry: Identifiable, Equatable {
+    let id: UUID
+    var name: String
+    var count: Int
+}
+
 class AlertWindowManager: ObservableObject {
     static let shared = AlertWindowManager()
     
     private var alertWindow: NSWindow?
     
-    // Stores the list of unacknowledged timers
-    @Published var missedTimers: [String] = []
+    // Stores the grouped list of unacknowledged timers and their trigger counts
+    @Published var missedTimers: [MissedTimerEntry] = []
+    @Published var countdown: Int = 0
     
-    func showTimerAlert(timerName: String) {
-        // Add the new timer to the active list
-        missedTimers.append(timerName)
+    var totalMissedCount: Int {
+        missedTimers.reduce(0) { $0 + $1.count }
+    }
+    
+    func showTimerAlert(timerId: UUID, timerName: String) {
+        // Increment counter if this timer (by ID or same name) already triggered since last OK dismissal
+        if let index = missedTimers.firstIndex(where: { $0.id == timerId || $0.name == timerName }) {
+            missedTimers[index].name = timerName
+            missedTimers[index].count += 1
+        } else {
+            missedTimers.append(MissedTimerEntry(id: timerId, name: timerName, count: 1))
+        }
+        
+        // Always reset the OK button cooldown whenever a new timer alert arrives
+        let configuredDelay = UserDefaults.standard.object(forKey: "buttonDelay") as? Int ?? 10
+        countdown = configuredDelay
         
         // If window is already visible, bring it to focus and let SwiftUI update
         if let window = alertWindow, window.isVisible {

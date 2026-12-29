@@ -4,7 +4,6 @@ import AppKit
 @main
 struct timer_reminderApp: App {
     @StateObject var manager = TimerManager()
-    @Environment(\.openWindow) var openWindow
     
     // This runs the moment your app launches
     init() {
@@ -13,36 +12,13 @@ struct timer_reminderApp: App {
     }
     
     var body: some Scene {
-        // NEW: Using the 'label' format lets us use an exact emoji instead of an SF Symbol
         MenuBarExtra {
-            VStack {
-                let activeTimers = manager.timers.filter { $0.isEnabled }
-                
-                if activeTimers.isEmpty {
-                    Text("No active timers")
-                } else {
-                    ForEach(activeTimers) { timer in
-                        let remaining = max(0, timer.targetDate.timeIntervalSinceNow)
-                        Text("\(timer.name): \(TimerManager.formatTime(remaining))")
-                    }
-                }
-                
-                Divider()
-                
-                Button("Manage Timers...") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "manageTimers")
-                }
-                
-                Divider()
-                
-                Button("Quit") {
-                    NSApplication.shared.terminate(nil)
-                }
-            }
+            MenuBarPopoverView()
+                .environmentObject(manager)
         } label: {
             Text("⏰") // Your custom Menu Bar Icon
         }
+        .menuBarExtraStyle(.window)
         
         Window("Manage Timers", id: "manageTimers") {
             ManageTimersView()

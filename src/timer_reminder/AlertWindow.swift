@@ -9,9 +9,7 @@ struct AlertPopUpView: View {
     @AppStorage("primaryColorHex") private var primaryColorHex = "#FF0000"
     @AppStorage("secondaryColorHex") private var secondaryColorHex = "#FFFF00"
     @AppStorage("flashFrequency") private var flashFrequency = 500
-    @AppStorage("buttonDelay") private var buttonDelay = 10
     
-    @State private var countdown = 0
     @State private var isFlashing = false
     
     let tickTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
@@ -21,24 +19,40 @@ struct AlertPopUpView: View {
             HStack(spacing: 8) {
                 Text("⏰")
                     .font(.title)
-                Text(manager.missedTimers.count > 1 ? "You missed the following reminders:" : "Reminder Alert")
+                Text(manager.totalMissedCount > 1 ? "You missed the following reminders:" : "Reminder Alert")
                     .font(.headline)
                     .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
             
-            // The new dynamic bullet list
+            // Grouped bullet list with per-timer trigger counter badge
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(manager.missedTimers.enumerated()), id: \.offset) { _, timerName in
-                        HStack(alignment: .top, spacing: 8) {
+                    ForEach(manager.missedTimers) { entry in
+                        HStack(alignment: .center, spacing: 8) {
                             Text("•")
                                 .font(.body)
                                 .fontWeight(.bold)
                                 .foregroundColor(.primary)
-                            Text(timerName)
+                            Text(entry.name)
                                 .font(.body)
+                                .fontWeight(.medium)
                                 .lineLimit(2)
+                            
+                            if entry.count >= 2 {
+                                Spacer(minLength: 8)
+                                
+                                Text("×\(entry.count)")
+                                    .font(.callout.monospacedDigit().weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        Capsule()
+                                            .fill(.black.opacity(0.65))
+                                    )
+                            }
                         }
                     }
                 }
@@ -49,11 +63,11 @@ struct AlertPopUpView: View {
             
             HStack {
                 Spacer()
-                // Re-integrated your custom delay logic
-                Button(countdown > 0 ? "Wait... \(countdown) seconds" : "OK") {
+                // Cooldown resets automatically on manager whenever a new timer fires
+                Button(manager.countdown > 0 ? "Wait... \(manager.countdown) seconds" : "OK") {
                     manager.dismissAlert()
                 }
-                .disabled(countdown > 0)
+                .disabled(manager.countdown > 0)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 Spacer()
@@ -64,15 +78,14 @@ struct AlertPopUpView: View {
         // Re-integrated your flashing background
         .background(isFlashing ? Color(hex: primaryColorHex) : Color(hex: secondaryColorHex))
         .onAppear {
-            countdown = buttonDelay
             let duration = Double(flashFrequency) / 1000.0
             withAnimation(Animation.easeInOut(duration: duration).repeatForever()) {
                 isFlashing.toggle()
             }
         }
         .onReceive(tickTimer) { _ in
-            if countdown > 0 {
-                countdown -= 1
+            if manager.countdown > 0 {
+                manager.countdown -= 1
             }
         }
     }

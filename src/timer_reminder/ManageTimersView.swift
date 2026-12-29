@@ -14,7 +14,7 @@ struct ManageTimersView: View {
                         .onSubmit { manager.saveTimers() }
                 }
                 
-                // NEW: Editable Duration Column (in Minutes)
+                // Editable Duration Column (in Minutes)
                 TableColumn("Duration (mins)") { $timer in
                     let minutesBinding = Binding<String>(
                         get: {
@@ -23,13 +23,19 @@ struct ManageTimersView: View {
                         },
                         set: { newValue in
                             // Convert typed minutes back into seconds
-                            if let newMins = TimeInterval(newValue) {
+                            if let newMins = TimeInterval(newValue), newMins > 0 {
                                 let newSeconds = newMins * 60
                                 $timer.wrappedValue.durationInSeconds = newSeconds
                                 
-                                // If the timer is currently running, restart it with the new duration
-                                if $timer.wrappedValue.isEnabled {
+                                switch $timer.wrappedValue.state {
+                                case .running:
+                                    // If running, restart with the new duration
                                     $timer.wrappedValue.targetDate = Date().addingTimeInterval(newSeconds)
+                                case .paused:
+                                    // If paused, update paused remaining time to the new duration
+                                    $timer.wrappedValue.pausedRemainingSeconds = newSeconds
+                                case .stopped:
+                                    break
                                 }
                                 manager.saveTimers()
                             }
@@ -40,54 +46,109 @@ struct ManageTimersView: View {
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { manager.saveTimers() }
                 }
-                .width(90)
+                .width(95)
                 
                 TableColumn("Remaining") { $timer in
                     let item = $timer.wrappedValue
-                    let remaining = max(0, item.targetDate.timeIntervalSinceNow)
-                    
-                    Text(item.isEnabled ? TimerManager.formatTime(remaining) : "Disabled")
-                        .monospacedDigit()
-                        .foregroundColor(item.isEnabled ? .primary : .secondary)
+                    switch item.state {
+                    case .running:
+                        Text(TimerManager.formatTime(item.remainingSeconds()))
+                            .monospacedDigit()
+                            .foregroundColor(.primary)
+                    case .paused:
+                        Text("Paused (\(TimerManager.formatTime(item.remainingSeconds())))")
+                            .monospacedDigit()
+                            .foregroundColor(.orange)
+                    case .stopped:
+                        Text("Stopped")
+                            .foregroundColor(.secondary)
+                    }
                 }
                 
                 TableColumn("Repeating") { $timer in
-                    Toggle("", isOn: $timer.isRecurring)
-                }
-                .width(70)
-                
-                TableColumn("Active") { $timer in
                     Toggle("", isOn: Binding(
-                        get: { $timer.wrappedValue.isEnabled },
+                        get: { $timer.wrappedValue.isRecurring },
                         set: { newValue in
-                            $timer.wrappedValue.isEnabled = newValue
-                            if newValue {
-                                $timer.wrappedValue.targetDate = Date().addingTimeInterval($timer.wrappedValue.durationInSeconds)
-                            }
+                            $timer.wrappedValue.isRecurring = newValue
                             manager.saveTimers()
                         }
                     ))
                 }
-                .width(60)
+                .width(70)
+                
+                TableColumn("Controls") { $timer in
+                    let item = $timer.wrappedValue
+                    HStack(spacing: 6) {
+                        Button {
+                            switch item.state {
+                            case .running:
+                                manager.pauseTimer(id: item.id)
+                            case .paused:
+                                manager.resumeTimer(id: item.id)
+                            case .stopped:
+                                manager.startTimer(id: item.id)
+                            }
+                        } label: {
+                            Image(systemName: item.isRunning ? "pause.fill" : "play.fill")
+                                .frame(width: 14, height: 14)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help(item.isRunning ? "Pause timer" : (item.isPaused ? "Resume timer" : "Start timer"))
+                        
+                        Button {
+                            manager.stopTimer(id: item.id)
+                        } label: {
+                            Image(systemName: "stop.fill")
+                                .frame(width: 14, height: 14)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(item.state == .stopped)
+                        .help("Stop timer")
+                    }
+                }
+                .width(85)
                 
                 TableColumn("") { $timer in
                     Button("Delete") {
-                        manager.timers.removeAll { $0.id == $timer.wrappedValue.id }
-                        manager.saveTimers()
+                        manager.deleteTimer(id: $timer.wrappedValue.id)
                     }
                 }
-                .width(60)
+                .width(65)
             }
             
             HStack {
                 Button("Add New Timer") {
                     showingAddSheet = true
                 }
+                
                 Spacer()
+                
+                if manager.hasRunningTimers {
+                    Button {
+                        manager.pauseAllTimers()
+                    } label: {
+                        Label("Pause All", systemImage: "pause.fill")
+                    }
+                } else if manager.hasPausedTimers {
+                    Button {
+                        manager.resumeAllTimers()
+                    } label: {
+                        Label("Resume All", systemImage: "play.fill")
+                    }
+                } else {
+                    Button {
+                        manager.pauseAllTimers()
+                    } label: {
+                        Label("Pause All", systemImage: "pause.fill")
+                    }
+                    .disabled(true)
+                }
             }
             .padding()
         }
-        .frame(minWidth: 700, minHeight: 400) // Made slightly wider for the new column
+        .frame(minWidth: 750, minHeight: 400)
         .sheet(isPresented: $showingAddSheet) {
             AddTimerSheet(manager: manager)
         }
